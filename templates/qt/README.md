@@ -351,12 +351,11 @@ and install still pass with it on, and the installed program asks the loader
 for nothing it cannot find. If that is not a claim worth keeping, deleting the
 job is a reasonable answer - nothing else in the workflow depends on it.
 
-There is no SBOM here, for the reason the command line and service templates
-have none. `install(SBOM)` refuses a target that references one it cannot
-attribute, and this program links static libraries that exist for its tests and
-are never installed. The message it refuses with is quoted beside the install
-rules in [CMakeLists.txt](CMakeLists.txt), with the CMake version it was
-measured with.
+There is no SBOM here, for a reason of its own: `install(SBOM)` refuses a target
+whose link interface carries a generator expression that `LINK_ONLY` does not
+guard, and `qt_add_qml_module` puts them there. The message it refuses with is
+quoted beside the install rules in [CMakeLists.txt](CMakeLists.txt), with the
+CMake version it was measured with.
 
 Whether Qt itself could be described is a question that is never reached.
 

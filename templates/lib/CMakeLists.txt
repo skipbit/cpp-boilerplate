@@ -34,7 +34,7 @@ include(ClangTidy)
 option(MYLIB_BUILD_TESTING "Build the test suite" ${PROJECT_IS_TOP_LEVEL})
 option(MYLIB_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
 option(MYLIB_INSTALL "Generate the install rules" ${PROJECT_IS_TOP_LEVEL})
-option(MYLIB_GENERATE_SBOM "Write an SPDX 3.0 SBOM on install (needs CMake 4.3+)" OFF)
+option(MYLIB_GENERATE_SBOM "Write an SPDX 3.0.1 SBOM on install (needs CMake 4.5+)" OFF)
 
 set(MYLIB_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(cmake/version.hpp.in "${MYLIB_GENERATED_DIR}/mylib/version.hpp" @ONLY)
@@ -143,16 +143,16 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mylib.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
     COMPONENT mylib_development)
 
+# The license on the target reaches both the document the option installs and
+# the one -DCMAKE_INSTALL_SBOM_FORMATS=spdx writes, which needs no option.
+set_target_properties(mylib PROPERTIES SPDX_LICENSE "0BSD")
+
 if(MYLIB_GENERATE_SBOM)
-    # install(SBOM) is experimental. It is opt-in and CI exercises it, so that a
-    # changed gate is a failing job rather than a silently missing document.
-    if(CMAKE_VERSION VERSION_LESS 4.3)
+    if(CMAKE_VERSION VERSION_LESS 4.5)
         message(FATAL_ERROR
-            "MYLIB_GENERATE_SBOM needs CMake 4.3 or newer (found ${CMAKE_VERSION})")
+            "MYLIB_GENERATE_SBOM needs CMake 4.5 or newer (found ${CMAKE_VERSION})")
     endif()
-    set(CMAKE_EXPERIMENTAL_GENERATE_SBOM "2d856d6d-53e8-488b-a17f-d486d2cac317")
     install(SBOM mylib
         EXPORTS mylib-targets
-        LICENSE "0BSD"
         COMPONENT mylib_development)
 endif()

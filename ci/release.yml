@@ -77,8 +77,8 @@ jobs:
       # Dockerfile in this repository rather than from whatever the runner had.
       #
       # The SBOM option is read out of CMakeLists.txt for the same reason the
-      # name is: it is named after the project, and some projects install
-      # something install(SBOM) cannot describe and so declare no option at all.
+      # name is: it is named after the project, and a project that install(SBOM)
+      # describes wrongly, or refuses, declares no option at all.
       - name: Build and install into a staging directory
         run: |
           mkdir -p stage

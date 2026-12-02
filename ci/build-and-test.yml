@@ -243,17 +243,16 @@ jobs:
 
       # The SBOM is off by default and needs a CMake newer than any Ubuntu LTS
       # ships, so this is the only place it is exercised. It is switched on here
-      # deliberately: the key that unlocks the experimental feature changes
-      # between CMake releases, and a changed key should be a failing job rather
-      # than a document that silently stopped being written.
+      # deliberately: a document that stops being written should be a failing
+      # job rather than a file quietly missing from the install.
       #
       # Which option switches it on is read out of CMakeLists.txt rather than
       # written here. The option is named after the project, this file is the
       # same in every project that starts from a template, and renaming one
       # renames the option - so a name written here is wrong for everybody
       # except the first. A project with no such option, because install(SBOM)
-      # cannot describe what it installs, is still built, tested and installed;
-      # there is simply nothing to look for afterwards.
+      # describes what it installs badly or not at all, is still built, tested
+      # and installed; there is simply nothing to look for afterwards.
       - name: Build, test, and write an SBOM
         run: |
           sbom=$(grep -oE '[A-Za-z0-9_]+_GENERATE_SBOM' CMakeLists.txt | head -1 || true)

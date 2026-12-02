@@ -173,16 +173,17 @@ jobs:
             cmake --build /tmp/build
             ctest --test-dir /tmp/build --output-on-failure --no-tests=error
             cmake --install /tmp/build --prefix /tmp/prefix
-            test -s /tmp/prefix/lib/sbom/mylib/mylib.spdx.json
+            test -s /tmp/prefix/lib/sbom/mylib/mylib-Release.spdx.json
           '
 
-      # The step above writes a document. These templates install none and quote
-      # what refuses them; the qt template is checked in the job that has Qt.
-      - name: Check that install(SBOM) refuses what the comments quote
+      # The step above writes a document. These templates install none, and say
+      # what CMake would write for them instead; the qt template, which it
+      # refuses outright, is checked in the job that has Qt.
+      - name: Check what install(SBOM) attributes to these templates
         run: |
           docker run --rm -v "$PWD":/src:ro cpp-boilerplate-toolchain:ci bash -euxo pipefail -c '
             cd /src
-            ./scripts/check-sbom-refusal.sh templates/cli templates/daemon
+            ./scripts/check-sbom-attribution.sh templates/cli templates/daemon
           '
 
   # Everything above leaves BUILD_SHARED_LIBS at its default, which is OFF.
