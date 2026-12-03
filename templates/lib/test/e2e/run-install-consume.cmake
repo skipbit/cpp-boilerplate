@@ -25,6 +25,13 @@ run_step("installing the library"
 # the package itself is correct. Sanitizers are part of that agreement: the
 # runtime lives in the executable, so the consumer has to be linked with them
 # too or the library's instrumentation has nothing to call.
+
+# Only where this build has one: an empty value is nothing to pass on.
+set(manifest "")
+if(STDLIB_MODULES_JSON)
+    set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
+endif()
+
 run_step("configuring the consumer"
     "${CMAKE_COMMAND}" -S "${SOURCE_DIR}" -B "${build}" -G "${GENERATOR}"
     "-DCMAKE_PREFIX_PATH=${prefix}"
@@ -32,6 +39,7 @@ run_step("configuring the consumer"
     "-DCMAKE_C_COMPILER=${C_COMPILER}"
     "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
     "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
+    ${manifest}
     "-DCMAKE_EXE_LINKER_FLAGS=${LINKER_FLAGS}")
 
 run_step("building the consumer"

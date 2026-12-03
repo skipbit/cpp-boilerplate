@@ -94,15 +94,31 @@ jobs:
           cmake --version | head -1
           ${{ matrix.cxx }} --version | head -1
 
+      # Ubuntu 26.04 names libc++'s module sources relative to the LLVM tree its
+      # manifest is symlinked into, and CMake 4.5 reads that manifest: from the
+      # path clang reports, under /lib/x86_64-linux-gnu, the names resolve to a
+      # directory that does not exist, and every target asking for a standard
+      # fails to generate. Name the copy beside the compiler, which is the same
+      # file where this does not matter - the LLVM packages name their sources
+      # absolutely, and clang 18 reports that path already.
       - name: Configure
         run: |
           flags=""
-          if [ "${{ matrix.stdlib }}" = "libc++" ]; then flags="-stdlib=libc++"; fi
+          manifest=()
+          if [ "${{ matrix.stdlib }}" = "libc++" ]; then
+            flags="-stdlib=libc++"
+            resource=$(${{ matrix.cxx }} -print-resource-dir)
+            json=$(dirname "$(dirname "$resource")")/libc++.modules.json
+            if [ -f "$json" ]; then
+              manifest=(-DCMAKE_CXX_STDLIB_MODULES_JSON="$json")
+            fi
+          fi
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=${{ matrix.cc }} \
             -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
             -DCMAKE_CXX_FLAGS="$flags" \
+            "${manifest[@]}" \
             -DCPPBP_BUILD_QT=${{ matrix.qt }} \
             -DCPPBP_WARNINGS_AS_ERRORS=ON
 

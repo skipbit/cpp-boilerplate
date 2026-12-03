@@ -18,9 +18,9 @@
 # never the sentences around them. The wording is meant to be rewritten; the
 # names are the contract.
 
-# CXX_FLAGS is not among these: an empty one is an ordinary answer, and the
-# check that it arrived intact is not a presence test but the standard library
-# comparison inside feature-gate/CMakeLists.txt.
+# CXX_FLAGS is not among these, nor STDLIB_MODULES_JSON: an empty one is an
+# ordinary answer, and the check that it arrived intact is not a presence test
+# but the standard library comparison inside feature-gate/CMakeLists.txt.
 foreach(required IN ITEMS
         CASE SOURCE_DIR WORK_DIR GENERATOR CXX_COMPILER STANDARD_LIBRARY)
     if(NOT DEFINED ${required})
@@ -39,17 +39,25 @@ function(run_gate slot macro minimum result_variable text_variable)
     # refusal would be handed the pass of the case before it.
     file(REMOVE_RECURSE "${build}")
 
-    # The compiler and the flags of the build that registered this test, and
-    # nothing else. -stdlib=libc++ lives in CMAKE_CXX_FLAGS, which is why it has
-    # to be carried over; sanitizer flags do not, because this project attaches
-    # them per target and there is no target here to attach them to. Adding them
-    # would mean linking the runtime into a probe that only asks the
-    # preprocessor a question.
+    # The compiler, the flags and the module manifest of the build that
+    # registered this test, and nothing else. -stdlib=libc++ lives in
+    # CMAKE_CXX_FLAGS, which is why it has to be carried over; sanitizer flags
+    # do not, because this project attaches them per target and there is no
+    # target here to attach them to. Adding them would mean linking the runtime
+    # into a probe that only asks the preprocessor a question.
+
+    # Only where this build has one: an empty value is nothing to pass on.
+    set(manifest "")
+    if(STDLIB_MODULES_JSON)
+        set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
+    endif()
+
     execute_process(
         COMMAND "${CMAKE_COMMAND}"
                 -S "${SOURCE_DIR}" -B "${build}" -G "${GENERATOR}"
                 "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
                 "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
+                ${manifest}
                 "-DGATE_EXPECTED_STANDARD_LIBRARY=${STANDARD_LIBRARY}"
                 "-DGATE_MACRO=${macro}"
                 "-DGATE_MINIMUM=${minimum}"

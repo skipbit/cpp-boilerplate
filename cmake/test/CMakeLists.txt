@@ -44,12 +44,15 @@ endif()
 # -stdlib=libc++, and CPPBP_STANDARD_LIBRARY is what this build measured with
 # those flags in place - the nested configure re-measures and refuses to
 # continue if the two disagree. Dropping either turns the whole file green on a
-# toolchain it never ran.
+# toolchain it never ran. The module manifest travels with them: left to
+# itself, a nested configure reads the one its compiler reports, which is not
+# always the one whose module sources resolve.
 set(cppbp_feature_gate_arguments
     -D "SOURCE_DIR=${CMAKE_CURRENT_LIST_DIR}/feature-gate"
     -D "GENERATOR=${CMAKE_GENERATOR}"
     -D "CXX_COMPILER=${CMAKE_CXX_COMPILER}"
     -D "CXX_FLAGS=${CMAKE_CXX_FLAGS}"
+    -D "STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
     -D "STANDARD_LIBRARY=${CPPBP_STANDARD_LIBRARY}")
 
 function(cppbp_add_std_feature_gate_test case)
