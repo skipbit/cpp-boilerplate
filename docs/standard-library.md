@@ -172,9 +172,9 @@ cmake --preset clang-libc++ -DCMAKE_CXX_STDLIB_MODULES_JSON="$manifest"
 
 It has to be a cache entry on the command line: CMake reads the variable while
 it detects the compiler, so a `set()` after `project()` arrives too late. A
-CMake older than 4.5 does not read it at all and reports it as a cache entry
-nobody used, which is why the places that hand it on leave it out where there
-is nothing to hand on.
+CMake older than 4.5 leaves it untouched and ends the configure with a warning
+about a cache entry nobody used, so the places that hand it on do so only for a
+CMake that reads it.
 
 The libc++ rows of the CI do this, and the tests that configure a nested
 project hand the value on, because a nested configure left to itself reads the

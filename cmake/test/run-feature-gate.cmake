@@ -29,11 +29,11 @@ foreach(required IN ITEMS
     endif()
 endforeach()
 
-# Handed on only where this build has one. CMake 4.5 reads this while it detects
-# the compiler; an older one does not, and reports a value it was given as a
-# cache entry nobody used.
+# Handed on where this build has one and the cmake below reads it. CMake 4.5
+# reads it while it detects the compiler; an older one leaves it untouched and
+# ends the configure under test with a warning about a cache entry nobody used.
 set(manifest "")
-if(STDLIB_MODULES_JSON)
+if(STDLIB_MODULES_JSON AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
     set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
 endif()
 
