@@ -17,6 +17,10 @@
 # target rather than through CMAKE_CXX_FLAGS, so the consumer cannot see them
 # unless they are handed over here - and a consumer that links a sanitized
 # static library without them fails on missing __asan_* symbols.
+#
+# The module manifest goes with them: the one the consumer would read for
+# itself is not always the one whose module sources resolve, which
+# docs/standard-library.md has the measurements for.
 cppbp_sanitizer_flags(mylib_sanitizer_flags)
 list(JOIN mylib_sanitizer_flags " " mylib_sanitizer_flags)
 
@@ -35,6 +39,7 @@ add_test(
             -D "C_COMPILER=${CMAKE_C_COMPILER}"
             -D "CXX_COMPILER=${CMAKE_CXX_COMPILER}"
             -D "CXX_FLAGS=${CMAKE_CXX_FLAGS} ${mylib_sanitizer_flags}"
+            -D "STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
             -D "LINKER_FLAGS=${mylib_sanitizer_flags}"
             -P "${CMAKE_CURRENT_LIST_DIR}/run-install-consume.cmake")
 

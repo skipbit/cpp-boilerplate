@@ -18,6 +18,14 @@ endfunction()
 run_step("installing the library"
     "${CMAKE_COMMAND}" --install "${LIBRARY_BUILD_DIR}" --prefix "${prefix}" --config "${BUILD_TYPE}")
 
+# Handed on where this build has one and the cmake below reads it. CMake 4.5
+# reads it while it detects the compiler; an older one leaves it untouched and
+# ends the consumer's configure with a warning about a cache entry nobody used.
+set(manifest "")
+if(STDLIB_MODULES_JSON AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+    set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
+endif()
+
 # The consumer is configured with the same compiler and flags as the library.
 # Without this it would pick the system default, and a library built with
 # libc++ would fail to link against a consumer built with libstdc++ - an ABI
@@ -32,6 +40,7 @@ run_step("configuring the consumer"
     "-DCMAKE_C_COMPILER=${C_COMPILER}"
     "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
     "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
+    ${manifest}
     "-DCMAKE_EXE_LINKER_FLAGS=${LINKER_FLAGS}")
 
 run_step("building the consumer"

@@ -170,15 +170,36 @@ jobs:
           cmake --version | head -1
           ${{ matrix.cxx }} --version | head -1
 
+      # CMake 4.5 reads libc++'s module manifest, and the copy clang reports on
+      # Ubuntu 26.04 names sources that do not resolve from where it sits. Name
+      # the one beside the compiler; docs/standard-library.md has the rest.
       - name: Configure
         run: |
           flags=""
-          if [ "${{ matrix.stdlib }}" = "libc++" ]; then flags="-stdlib=libc++"; fi
+          manifest=()
+          if [ "${{ matrix.stdlib }}" = "libc++" ]; then
+            flags="-stdlib=libc++"
+            resource=$(${{ matrix.cxx }} -print-resource-dir)
+            json=$(dirname "$(dirname "$resource")")/libc++.modules.json
+            # A libc++ with no manifest at all needs nothing. One that has a
+            # manifest somewhere else is the case this would paper over, so it
+            # stops here rather than falling back to the file CMake would find.
+            if [ -f "$(${{ matrix.cxx }} -print-file-name=libc++.modules.json)" ] \
+               && [ ! -f "$json" ]; then
+              echo "libc++ has a module manifest, and none at $json" >&2
+              exit 1
+            fi
+            if [ -f "$json" ]; then
+              echo "module manifest: $json"
+              manifest=(-DCMAKE_CXX_STDLIB_MODULES_JSON="$json")
+            fi
+          fi
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=${{ matrix.cc }} \
             -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
             -DCMAKE_CXX_FLAGS="$flags" \
+            "${manifest[@]}" \
             -DCPPBP_WARNINGS_AS_ERRORS=ON
 
       - name: Build

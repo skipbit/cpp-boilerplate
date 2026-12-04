@@ -18,15 +18,24 @@
 # never the sentences around them. The wording is meant to be rewritten; the
 # names are the contract.
 
-# CXX_FLAGS is not among these: an empty one is an ordinary answer, and the
-# check that it arrived intact is not a presence test but the standard library
-# comparison inside feature-gate/CMakeLists.txt.
+# CXX_FLAGS is not among these, nor STDLIB_MODULES_JSON: an empty one is an
+# ordinary answer. A dropped CXX_FLAGS is caught by the standard library
+# comparison inside feature-gate/CMakeLists.txt; a dropped manifest is caught,
+# on the toolchain that needs one, by the nested configure stopping.
 foreach(required IN ITEMS
         CASE SOURCE_DIR WORK_DIR GENERATOR CXX_COMPILER STANDARD_LIBRARY)
     if(NOT DEFINED ${required})
         message(FATAL_ERROR "${required} was not passed to this script")
     endif()
 endforeach()
+
+# Handed on where this build has one and the cmake below reads it. CMake 4.5
+# reads it while it detects the compiler; an older one leaves it untouched and
+# ends the configure under test with a warning about a cache entry nobody used.
+set(manifest "")
+if(STDLIB_MODULES_JSON AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+    set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
+endif()
 
 # Configures feature-gate/ once, asking for one feature, and hands back the exit
 # status and everything it said.
@@ -39,17 +48,18 @@ function(run_gate slot macro minimum result_variable text_variable)
     # refusal would be handed the pass of the case before it.
     file(REMOVE_RECURSE "${build}")
 
-    # The compiler and the flags of the build that registered this test, and
-    # nothing else. -stdlib=libc++ lives in CMAKE_CXX_FLAGS, which is why it has
-    # to be carried over; sanitizer flags do not, because this project attaches
-    # them per target and there is no target here to attach them to. Adding them
-    # would mean linking the runtime into a probe that only asks the
-    # preprocessor a question.
+    # The compiler, the flags and the module manifest of the build that
+    # registered this test, and nothing else. -stdlib=libc++ lives in
+    # CMAKE_CXX_FLAGS, which is why it has to be carried over; sanitizer flags
+    # do not, because this project attaches them per target and there is no
+    # target here to attach them to. Adding them would mean linking the runtime
+    # into a probe that only asks the preprocessor a question.
     execute_process(
         COMMAND "${CMAKE_COMMAND}"
                 -S "${SOURCE_DIR}" -B "${build}" -G "${GENERATOR}"
                 "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
                 "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
+                ${manifest}
                 "-DGATE_EXPECTED_STANDARD_LIBRARY=${STANDARD_LIBRARY}"
                 "-DGATE_MACRO=${macro}"
                 "-DGATE_MINIMUM=${minimum}"
