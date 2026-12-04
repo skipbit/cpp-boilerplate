@@ -18,6 +18,14 @@ endfunction()
 run_step("installing the library"
     "${CMAKE_COMMAND}" --install "${LIBRARY_BUILD_DIR}" --prefix "${prefix}" --config "${BUILD_TYPE}")
 
+# Handed on only where this build has one. CMake 4.5 reads this while it detects
+# the compiler; an older one does not, and reports a value it was given as a
+# cache entry nobody used.
+set(manifest "")
+if(STDLIB_MODULES_JSON)
+    set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
+endif()
+
 # The consumer is configured with the same compiler and flags as the library.
 # Without this it would pick the system default, and a library built with
 # libc++ would fail to link against a consumer built with libstdc++ - an ABI
@@ -25,13 +33,6 @@ run_step("installing the library"
 # the package itself is correct. Sanitizers are part of that agreement: the
 # runtime lives in the executable, so the consumer has to be linked with them
 # too or the library's instrumentation has nothing to call.
-
-# Only where this build has one: an empty value is nothing to pass on.
-set(manifest "")
-if(STDLIB_MODULES_JSON)
-    set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
-endif()
-
 run_step("configuring the consumer"
     "${CMAKE_COMMAND}" -S "${SOURCE_DIR}" -B "${build}" -G "${GENERATOR}"
     "-DCMAKE_PREFIX_PATH=${prefix}"

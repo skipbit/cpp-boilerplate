@@ -44,9 +44,9 @@ endif()
 # -stdlib=libc++, and CPPBP_STANDARD_LIBRARY is what this build measured with
 # those flags in place - the nested configure re-measures and refuses to
 # continue if the two disagree. Dropping either turns the whole file green on a
-# toolchain it never ran. The module manifest travels with them: left to
-# itself, a nested configure reads the one its compiler reports, which is not
-# always the one whose module sources resolve.
+# toolchain it never ran. The module manifest travels with them too: the one a
+# nested configure reads for itself is not always the one whose module sources
+# resolve, which docs/standard-library.md has the measurements for.
 set(cppbp_feature_gate_arguments
     -D "SOURCE_DIR=${CMAKE_CURRENT_LIST_DIR}/feature-gate"
     -D "GENERATOR=${CMAKE_GENERATOR}"

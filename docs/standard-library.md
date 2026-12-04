@@ -145,3 +145,37 @@ It is not what clang does by default here, deliberately:
 
 So it is a named preset rather than a default: a thing to reach for once, on
 purpose, and not something you discover you have been using.
+
+## The libc++ module manifest
+
+CMake 4.5 reads libc++'s `libc++.modules.json` while it detects the compiler.
+On Ubuntu 26.04 that file names its module sources relatively, and two copies
+of it exist: the one `clang++ -print-file-name=libc++.modules.json` reports,
+under `/lib/x86_64-linux-gnu`, and the one in the LLVM tree it is symlinked
+into. The names resolve from the second only, so a build left to itself looks
+for the sources in a directory that does not exist, and every target asking for
+a standard fails to generate:
+
+```
+No SOURCES given to target: @cmake_cxx_std@synth_0
+```
+
+Naming the copy beside the compiler is the way through, and it is the right
+file everywhere else as well: the LLVM apt packages name their sources
+absolutely, and clang 18 on 24.04 reports that path already.
+
+```sh
+resource=$(clang++ -print-resource-dir)
+manifest=$(dirname "$(dirname "$resource")")/libc++.modules.json
+cmake --preset clang-libc++ -DCMAKE_CXX_STDLIB_MODULES_JSON="$manifest"
+```
+
+It has to be a cache entry on the command line: CMake reads the variable while
+it detects the compiler, so a `set()` after `project()` arrives too late. A
+CMake older than 4.5 does not read it at all and reports it as a cache entry
+nobody used, which is why the places that hand it on leave it out where there
+is nothing to hand on.
+
+The libc++ rows of the CI do this, and the tests that configure a nested
+project hand the value on, because a nested configure left to itself reads the
+manifest its own compiler reports.

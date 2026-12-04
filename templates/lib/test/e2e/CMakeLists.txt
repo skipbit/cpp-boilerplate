@@ -18,9 +18,9 @@
 # unless they are handed over here - and a consumer that links a sanitized
 # static library without them fails on missing __asan_* symbols.
 #
-# The module manifest goes with them where this build has one: left to itself
-# the consumer reads the one its compiler reports, which is not always the one
-# whose module sources resolve.
+# The module manifest goes with them: the one the consumer would read for
+# itself is not always the one whose module sources resolve, which
+# docs/standard-library.md has the measurements for.
 cppbp_sanitizer_flags(mylib_sanitizer_flags)
 list(JOIN mylib_sanitizer_flags " " mylib_sanitizer_flags)
 
