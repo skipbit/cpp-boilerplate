@@ -134,19 +134,23 @@ Ubuntu LTS ships. CI exercises this path on every change, so a document that
 stops being written is a failing job rather than a file quietly missing from
 the install.
 
-A distributor needs no option: `-DCMAKE_INSTALL_SBOM_FORMATS=spdx` describes
-every export set, which here writes
-`lib/sbom/mylib-targets/mylib-targets-Release.spdx.json`. The license sits on
-the target rather than in the install rules, so both documents carry it, and
-the explicit call wins where the two would describe the same set.
+A distributor needs no option: `-DCMAKE_INSTALL_SBOM_FORMATS=spdx` writes one
+document per export set. Here that is
+`lib/sbom/mylib-targets/mylib-targets-Release.spdx.json`, and one for
+GoogleTest as well, whose export set is in the build although nothing installs
+it. The license sits on the target rather than in the install rules, so every
+document for mylib carries it, and the explicit call wins where the two would
+describe the same targets. The job that writes the SBOM installs all three
+configurations and compares what arrives.
 
 The application templates install none, for two different reasons. CMake
 refuses the qt template, whose QML modules link through generator expressions
-it will not read. It describes the other two, and gives every package in the
-document this project's homepage and version and the license the rules pass -
-CLI11, fetched and never installed, included. `scripts/check-sbom-refusal.sh`
-and `scripts/check-sbom-attribution.sh` measure both, with the version each
-comment names, in the same jobs.
+it will not read. It describes the other two, and gives each package it
+describes out of the build this project's homepage and version and the license
+the rules pass - CLI11, fetched and never installed, included; a package
+`find_package` provided keeps where it came from instead.
+`scripts/check-sbom-refusal.sh` and `scripts/check-sbom-attribution.sh` measure
+both, with the version each comment names, in the same jobs.
 
 ## Documents
 

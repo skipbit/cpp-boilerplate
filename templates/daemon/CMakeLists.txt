@@ -72,9 +72,10 @@ endif()
 #
 # There is no SBOM either, and since CMake 4.5 that is a decision rather than a
 # limitation. install(SBOM) describes this program, and with it the static
-# libraries its modules are and CLI11, which arrives through FetchContent. No
-# package in the document carries a homepage, a version or a license of its own:
-# each is given this project's, and only the license can be said per target.
+# libraries its modules are and CLI11, which arrives through FetchContent. Each
+# of them is given this project's homepage and version and the license the
+# rules pass rather than its own, and only the license can be said per target;
+# Threads, which find_package provides, keeps where it came from instead.
 # Attributing CLI11 to this project is worse than installing no document.
 # Measured with CMake 4.5.1.
 install(TARGETS mydaemon

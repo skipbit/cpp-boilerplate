@@ -332,9 +332,10 @@ reasonable answer - nothing else in the workflow depends on it.
 
 There is no SBOM here, unlike the library template. `install(SBOM)` describes
 this program, and describes with it the static libraries its modules are and
-CLI11, which arrives through `FetchContent`. Nothing in that document carries a
-homepage, a version or a license of its own: every package in it is given this
-project's, and only the license can be set per target, with `SPDX_LICENSE`.
+CLI11, which arrives through `FetchContent`. Each of them is given this
+project's homepage and version and the license the install rules pass rather
+than its own, and only the license can be set per target, with `SPDX_LICENSE`;
+`Threads`, which `find_package` provides, keeps where it came from instead.
 Attributing CLI11 to this project is worse than installing no document, so
 there is none. The measurement is beside the install rules in
 [CMakeLists.txt](CMakeLists.txt), with the CMake version that answered.

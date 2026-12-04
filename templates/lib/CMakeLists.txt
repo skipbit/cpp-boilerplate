@@ -51,6 +51,11 @@ set_target_properties(mylib PROPERTIES
     VERSION ${PROJECT_VERSION}
     SOVERSION ${PROJECT_VERSION_MAJOR})
 
+# On the target, so that it reaches every document CMake writes for it: the one
+# MYLIB_GENERATE_SBOM installs, and the one a distributor gets from
+# -DCMAKE_INSTALL_SBOM_FORMATS=spdx without an option of this project's.
+set_target_properties(mylib PROPERTIES SPDX_LICENSE "0BSD")
+
 generate_export_header(mylib
     BASE_NAME MYLIB
     EXPORT_FILE_NAME "${MYLIB_GENERATED_DIR}/mylib/export.hpp")
@@ -142,10 +147,6 @@ configure_file(cmake/mylib.pc.in "${CMAKE_CURRENT_BINARY_DIR}/mylib.pc" @ONLY)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mylib.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
     COMPONENT mylib_development)
-
-# The license on the target reaches both the document the option installs and
-# the one -DCMAKE_INSTALL_SBOM_FORMATS=spdx writes, which needs no option.
-set_target_properties(mylib PROPERTIES SPDX_LICENSE "0BSD")
 
 if(MYLIB_GENERATE_SBOM)
     if(CMAKE_VERSION VERSION_LESS 4.5)

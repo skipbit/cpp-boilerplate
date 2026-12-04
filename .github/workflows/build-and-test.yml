@@ -174,10 +174,31 @@ jobs:
             ctest --test-dir /tmp/build --output-on-failure --no-tests=error
             cmake --install /tmp/build --prefix /tmp/prefix
             test -s /tmp/prefix/lib/sbom/mylib/mylib-Release.spdx.json
+
+            # What a distributor gets with no option of this projects own, and
+            # what wins when both are asked for. The lists are what this CMake
+            # was measured writing, so a difference is a measurement to redo
+            # and a paragraph in README.md to rewrite.
+            cmake -S /src -B /tmp/build -DMYLIB_GENERATE_SBOM=OFF -DCMAKE_INSTALL_SBOM_FORMATS=spdx
+            cmake --build /tmp/build
+            cmake --install /tmp/build --prefix /tmp/formats
+            printf "%s\n" lib/sbom/GTestTargets/GTestTargets-Release.spdx.json \
+                lib/sbom/mylib-targets/mylib-targets-Release.spdx.json > /tmp/want
+            (cd /tmp/formats && find lib/sbom -name "*.spdx.json" | sort) > /tmp/got
+            diff -u /tmp/want /tmp/got
+            grep -q "\"0BSD\"" /tmp/formats/lib/sbom/mylib-targets/mylib-targets-Release.spdx.json
+
+            cmake -S /src -B /tmp/build -DMYLIB_GENERATE_SBOM=ON
+            cmake --build /tmp/build
+            cmake --install /tmp/build --prefix /tmp/both
+            printf "%s\n" lib/sbom/GTestTargets/GTestTargets-Release.spdx.json \
+                lib/sbom/mylib/mylib-Release.spdx.json > /tmp/want
+            (cd /tmp/both && find lib/sbom -name "*.spdx.json" | sort) > /tmp/got
+            diff -u /tmp/want /tmp/got
           '
 
-      # The step above writes a document. These templates install none, and say
-      # what CMake would write for them instead; the qt template, which it
+      # The step above installs documents. These templates install none, and
+      # say what CMake would write for them instead; the qt template, which it
       # refuses outright, is checked in the job that has Qt.
       - name: Check what install(SBOM) attributes to these templates
         run: |
