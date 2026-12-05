@@ -149,7 +149,7 @@ it will not read. It describes the other two, and gives each package it
 describes out of the build this project's homepage and version and the license
 the rules pass - CLI11, fetched and never installed, included; a package
 `find_package` provided keeps where it came from instead.
-`scripts/check-sbom-refusal.sh` and `scripts/check-sbom-attribution.sh` measure
+`scripts/check-sbom.sh refuses` and `scripts/check-sbom.sh describes` measure
 both, with the version each comment names, in the same jobs.
 
 ## Documents
