@@ -97,7 +97,7 @@ have yet, it is not a starting point. That table is the floor, not the
 environment this is developed in.
 
 A second set of jobs builds in a pinned image (`.devcontainer/Dockerfile`:
-Ubuntu 24.04 with CMake 4.4, GCC 14 and Clang 23), so that a green build means
+Ubuntu 24.04 with CMake 4.5, GCC 14 and Clang 23), so that a green build means
 the code changed rather than the environment. Newer than the floor on purpose -
 the two answer different questions, and only one of them is a requirement. The
 dev container uses the same image.
@@ -123,19 +123,34 @@ measurements.
 `install(SBOM)` writes an SPDX 3.0.1 document describing the installed targets:
 
 ```sh
-cmake -S . -B build -DMYLIB_GENERATE_SBOM=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMYLIB_GENERATE_SBOM=ON
 cmake --build build
 cmake --install build --prefix /tmp/prefix
-# /tmp/prefix/lib/sbom/mylib/mylib.spdx.json
+# /tmp/prefix/lib/sbom/mylib/mylib-Release.spdx.json
 ```
 
-It is off by default because it needs CMake 4.3 or newer, which no current
-Ubuntu LTS ships, and because the feature is still experimental: the key that
-unlocks it can change between CMake releases. CI exercises this path on every
-change, so a changed key shows up as a failing job rather than a document that
-silently stopped being written. The application templates install none and
-quote the message that refuses them; `scripts/check-sbom-refusal.sh` measures
-that refusal, with the version the comment names, in the same jobs.
+It is off by default because it needs CMake 4.5 or newer, which no current
+Ubuntu LTS ships. CI exercises this path on every change, so a document that
+stops being written is a failing job rather than a file quietly missing from
+the install.
+
+A distributor needs no option: `-DCMAKE_INSTALL_SBOM_FORMATS=spdx` writes one
+document per export set. Here that is
+`lib/sbom/mylib-targets/mylib-targets-Release.spdx.json`, and one for
+GoogleTest as well, whose export set is in the build although nothing installs
+it. The license sits on the target rather than in the install rules, so every
+document for mylib carries it, and the explicit call wins where the two would
+describe the same targets. The job that writes the SBOM installs all three
+configurations and compares what arrives.
+
+The application templates install none, for two different reasons. CMake
+refuses the qt template, whose QML modules link through generator expressions
+it will not read. It describes the other two, and gives each package it
+describes out of the build this project's homepage and version and the license
+the rules pass - CLI11, fetched and never installed, included; a package
+`find_package` provided keeps where it came from instead.
+`scripts/check-sbom-refusal.sh` and `scripts/check-sbom-attribution.sh` measure
+both, with the version each comment names, in the same jobs.
 
 ## Documents
 

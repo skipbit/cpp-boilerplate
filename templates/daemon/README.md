@@ -330,13 +330,15 @@ still pass with it on, and the installed program asks the loader for nothing
 it cannot find. If that is not a claim worth keeping, deleting the job is a
 reasonable answer - nothing else in the workflow depends on it.
 
-There is no SBOM here, unlike the library template. `install(SBOM)` refuses to
-describe a target that links one it cannot attribute, and this program links
-several: the static libraries its modules are, which exist so the parts can be
-tested and are never installed. CLI11 is a second reason - a dependency fetched
-with `FetchContent` is never installed or exported either. The feature is
-experimental and this is worth trying again later; exporting what nobody
-consumes to satisfy it is not.
+There is no SBOM here, unlike the library template. `install(SBOM)` describes
+this program, and describes with it the static libraries its modules are and
+CLI11, which arrives through `FetchContent`. Each of them is given this
+project's homepage and version and the license the install rules pass rather
+than its own, and only the license can be set per target, with `SPDX_LICENSE`;
+`Threads`, which `find_package` provides, keeps where it came from instead.
+Attributing CLI11 to this project is worse than installing no document, so
+there is none. The measurement is beside the install rules in
+[CMakeLists.txt](CMakeLists.txt), with the CMake version that answered.
 
 ## Documents
 

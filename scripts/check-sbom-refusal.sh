@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 #
-# The application templates install no SBOM, and each one quotes the message
-# install(SBOM) refuses it with and the CMake version that answered. This adds
-# install(SBOM) to a copy of the template and requires CMake to answer with
-# that sentence, having checked that it is that version.
+# A template that install(SBOM) refuses quotes the message it is refused with,
+# and the CMake version that answered. This adds install(SBOM) to a copy of the
+# template and requires the comment to quote what CMake says, having checked
+# that it is that version. A template CMake describes instead of refusing is
+# measured by check-sbom-attribution.sh.
 #
-#   ./scripts/check-sbom-refusal.sh templates/cli templates/daemon
+#   ./scripts/check-sbom-refusal.sh templates/qt
 #
 # Run it with the pinned CMake, and run the qt template where Qt is. This is a
-# monorepo check: a published template has no sibling to read the experimental
-# gate from.
+# monorepo check: a published repository has no templates to read.
 
 set -euo pipefail
 
@@ -25,20 +25,12 @@ cmake_version=$(cmake --version | head -1 | grep -oP '[0-9]+\.[0-9]+\.[0-9]+' ||
 
 # CMake wraps what it prints, and the comments quote its target names without
 # the quotes it puts around them.
-normalise() { tr -s '[:space:]' ' ' | tr -d '"'; }
+normalise() { tr -s '[:space:]' ' ' | tr -d '"' | sed 's/^ //; s/ $//'; }
 
 check() {
     local template=${1%/}
     local lists="${template}/CMakeLists.txt"
     [ -f "$lists" ] || { echo "error: no ${lists}" >&2; return 1; }
-
-    # The gate is read from the library template rather than copied, so the two
-    # move together.
-    local gate_source gate
-    gate_source="$(dirname "$template")/lib/CMakeLists.txt"
-    gate=$(grep -oP 'set\(CMAKE_EXPERIMENTAL_GENERATE_SBOM "\K[^"]+' "$gate_source" 2> /dev/null | head -1 || true)
-    [ -n "$gate" ] \
-        || { echo "error: ${gate_source} sets no CMAKE_EXPERIMENTAL_GENERATE_SBOM to gate install(SBOM) with" >&2; return 1; }
 
     local measured
     measured=$(grep -oiP 'measured with cmake \K[0-9]+\.[0-9]+\.[0-9]+' "$lists" | head -1 || true)
@@ -49,15 +41,6 @@ check() {
         echo "Run it with the pinned CMake, or measure it again and write down what it answers." >&2
         return 1
     fi
-
-    local -a quotes
-    mapfile -t quotes < <(sed -n 's/^#[[:space:]]\?//p' "$lists" | tr '\n' ' ' \
-        | grep -oP '"[^"]*covered by any SBOM[^"]*"' || true)
-    if [ ${#quotes[@]} -ne 1 ]; then
-        echo "error: ${lists} has ${#quotes[@]} comment quotes of a refusal; this check reads one" >&2
-        return 1
-    fi
-    local quote=${quotes[0]//\"/}
 
     local target testing installing
     target=$(grep -oP '^install\(TARGETS \K[A-Za-z0-9_]+' "$lists" | head -1 || true)
@@ -83,9 +66,8 @@ check() {
     cat >> "$work/src/CMakeLists.txt" << RULES
 
 message(STATUS "${marker}")
-set(CMAKE_EXPERIMENTAL_GENERATE_SBOM "${gate}")
 install(TARGETS ${target} EXPORT ${target}-targets RUNTIME DESTINATION bin)
-install(SBOM ${target} EXPORTS ${target}-targets LICENSE "0BSD")
+install(SBOM ${target} EXPORTS ${target}-targets DEFAULT_LICENSE "0BSD")
 RULES
 
     local log="$work/configure.log" configured=0
@@ -107,12 +89,23 @@ RULES
         return 1
     fi
 
-    if ! normalise < "$log" | grep -qF -- "$(printf '%s' "$quote" | normalise)"; then
+    # The comment is compared against what CMake said rather than the other way
+    # round: the error names a file and a line that the comment has no business
+    # repeating, so the first error's body is read out of the log.
+    local said
+    said=$(awk '/^CMake Error/ { if (seen) exit; seen = 1; next }
+                seen && NF == 0 { exit }
+                seen' "$log" | normalise)
+    if [ -z "$said" ]; then
+        echo "error: ${template} fails to configure with no CMake Error to read" >&2
+        tail -20 "$log" >&2
+        return 1
+    fi
+
+    if ! sed -n 's/^#[[:space:]]\?//p' "$lists" | normalise | grep -qF -- "$said"; then
         echo "error: ${template} refuses install(SBOM) in words ${lists} does not quote" >&2
-        echo "--- quoted there ---" >&2
-        printf '%s\n' "$quote" >&2
         echo "--- what CMake said ---" >&2
-        grep -B2 -A8 'CMake Error' "$log" >&2 || cat "$log" >&2
+        printf '%s\n' "$said" >&2
         return 1
     fi
 

@@ -129,7 +129,11 @@ in `test/unit/CMakeLists.txt`.
   library that passes its own tests can still be impossible to use; this is the
   check that notices.
 - **An SBOM** in SPDX 3.0.1, off by default (`-DMYLIB_GENERATE_SBOM=ON`, needs
-  CMake 4.3+, experimental).
+  CMake 4.5+). A distributor needs no option of this project's:
+  `-DCMAKE_INSTALL_SBOM_FORMATS=spdx` writes one document per export set, the
+  test framework's included. The license sits on the target, so every document
+  for `mylib` carries it - `SPDX_LICENSE` in `CMakeLists.txt` is the line to
+  change with the license.
 - **Workflows**: `pr-check` and `main-check` run the matrix, the pinned build
   and the static analysis; `nightly-sanitizer` runs the address and thread
   builds overnight; `release` turns a `vX.Y.Z` tag into a GitHub release;

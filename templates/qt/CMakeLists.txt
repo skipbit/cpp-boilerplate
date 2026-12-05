@@ -156,11 +156,13 @@ endif()
 # launcher find it. No export set and no config file, because nothing finds an
 # application with find_package().
 #
-# No SBOM either. install(SBOM) refuses a target that references one it cannot
-# attribute, and the modules above and the QML module are never installed -
-# measured with CMake 4.4.5: "references target myapp_ui which has no
-# install(EXPORT)/export(EXPORT) namespace and is not covered by any SBOM". The
-# same limitation the other application templates have.
+# No SBOM either. install(SBOM) refuses a target whose link libraries or link
+# interface carry a generator expression that LINK_ONLY does not guard, and
+# qt_add_qml_module puts them there: the modules above link their generated
+# resource and qmlcache object libraries that way. Measured with CMake 4.5.1:
+# "Property "INTERFACE_LINK_LIBRARIES" of target "myapp_ui" contains a
+# generator expression that is not allowed for SBOM generation". The other
+# application templates install none either, for a different reason.
 install(TARGETS myapp
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT myapp_runtime)
 
