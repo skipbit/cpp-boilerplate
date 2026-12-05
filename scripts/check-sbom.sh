@@ -82,7 +82,9 @@ read_template() {
 # rules. Both questions are asked of this one answer.
 probe() {
     local template=$1
-    work="${root}/${template##*/}"
+    # The whole path, because two templates can share a basename and one build
+    # directory read as the other's would answer for it.
+    work="${root}/${template//\//-}"
     mkdir -p "$work/src"
 
     # Tracked files only, like this repository's other checks, and with the
@@ -95,6 +97,13 @@ probe() {
         return 1
     fi
 
+    # The copy holds tracked files, and the rules below are appended: an
+    # untracked CMakeLists.txt would leave them to be the whole of one.
+    if [ ! -f "$work/src/CMakeLists.txt" ]; then
+        echo "error: ${template}/CMakeLists.txt is untracked, so the copy of it has none" >&2
+        return 1
+    fi
+
     cat >> "$work/src/CMakeLists.txt" << RULES
 
 message(STATUS "${marker}")
@@ -104,8 +113,8 @@ RULES
 
     log="$work/configure.log"
     configured=0
-    # The build type reaches the document's file name, which carries -noconfig
-    # where there is none.
+    # The build type reaches the name of the document describes reads, which
+    # carries -noconfig where there is none.
     cmake -S "$work/src" -B "$work/build" -G Ninja \
         "-DCMAKE_BUILD_TYPE=Release" \
         "-D${testing}=OFF" "-D${installing}=ON" \
@@ -124,12 +133,16 @@ RULES
 # in those words.
 refuses() {
     local template=$1
+    # read_template and probe fill these. Local, so that one template's answers
+    # cannot be read as the next one's, and an answer never given stops the
+    # script under set -u rather than being taken from the template before.
+    local lists target testing installing work log configured
     read_template "$template" || return 1
     probe "$template" || return 1
 
     if [ "$configured" -eq 1 ]; then
         echo "error: ${template} configures with install(SBOM) added; CMake accepts what the comment says it refuses" >&2
-        echo "Measure it again and rewrite the comment in ${lists}." >&2
+        echo "Measure it again, rewrite the comment in ${lists}, and ask it with: $0 describes ${template}" >&2
         return 1
     fi
 
@@ -143,6 +156,14 @@ refuses() {
     if [ -z "$said" ]; then
         echo "error: ${template} fails to configure with no CMake Error to read" >&2
         tail -20 "$log" >&2
+        return 1
+    fi
+
+    # The rules above add an install(TARGETS ... EXPORT ...) as well, and an
+    # error of its own would otherwise be held against a comment about SBOM.
+    if ! printf '%s\n' "$said" | grep -qi sbom; then
+        echo "error: ${template} fails to configure, and its first error is not install(SBOM)'s" >&2
+        printf '%s\n' "$said" >&2
         return 1
     fi
 
@@ -161,6 +182,8 @@ refuses() {
 # attribute them to this project. The installed document has to say that.
 describes() {
     local template=$1
+    # Local for the reason refuses declares them local.
+    local lists target testing installing work log configured
     read_template "$template" || return 1
 
     local homepage
@@ -171,7 +194,7 @@ describes() {
 
     if [ "$configured" -eq 0 ]; then
         echo "error: ${template} refuses the install(SBOM) added to it; the comment in ${lists} says CMake describes it" >&2
-        echo "Measure it again; refuses is the mode for a template CMake refuses." >&2
+        echo "Measure it again, and ask it with: $0 refuses ${template}" >&2
         grep -A8 'CMake Error' "$log" >&2 || true
         return 1
     fi
@@ -185,9 +208,19 @@ describes() {
         return 1
     fi
 
-    local document
-    document=$(find "$work/prefix" -name '*.spdx.json' 2> /dev/null | head -1)
-    [ -n "$document" ] || { echo "error: ${template} installs no document with install(SBOM) added" >&2; return 1; }
+    # One document, at the path install(SBOM) wrote to when this was measured.
+    # Reading the first of several would leave the rest unread, and a second
+    # one attributing a dependency to this project is what the comments call
+    # worse than installing none.
+    local want="lib/sbom/${target}/${target}-Release.spdx.json"
+    local -a installed
+    mapfile -t installed < <(cd "$work/prefix" && find . -name '*.spdx.json' -printf '%P\n' | sort)
+    if [ ${#installed[@]} -ne 1 ] || [ "${installed[0]}" != "$want" ]; then
+        echo "error: ${template} installs ${#installed[@]} documents where this check reads ${want}: ${installed[*]}" >&2
+        return 1
+    fi
+
+    local document="$work/prefix/${installed[0]}"
 
     local total
     total=$(occurrences software_Package "$document")
@@ -222,6 +255,7 @@ describes() {
         if [ "$found" -ne "$described" ]; then
             echo "error: the document for ${template} describes ${described} packages out of this build and gives ${found} of them a ${key}" >&2
             echo "The comment in ${lists} says each one carries this project's." >&2
+            echo "A package from elsewhere is counted as one externalRef, so a CMake writing several per package reads as fewer described than there are." >&2
             return 1
         fi
     done
@@ -245,13 +279,20 @@ describes() {
         "$template" "$total" "${foreign[*]}" "$described" "$homepage" "$cmake_version"
 }
 
-# Every template is looked at, so that one of them does not hide the next. The
-# mode was read at the top, where anything but these two is a usage error.
+# Every template is looked at, so that one of them does not hide the next.
 status=0
 for template in "$@"; do
+    template=${template%/}
     case "$mode" in
-        refuses) refuses "${template%/}" || status=1 ;;
-        describes) describes "${template%/}" || status=1 ;;
+        refuses) refuses "$template" || status=1 ;;
+        describes) describes "$template" || status=1 ;;
+        # Out of reach while the case at the top is the only way in, and loud
+        # rather than absent: a question added there and forgotten here would
+        # ask nothing and report success.
+        *)
+            echo "error: ${mode} reached the loop with no question to ask" >&2
+            exit 1
+            ;;
     esac
 done
 exit "$status"
