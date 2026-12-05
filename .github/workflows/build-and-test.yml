@@ -204,7 +204,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD":/src:ro cpp-boilerplate-toolchain:ci bash -euxo pipefail -c '
             cd /src
-            ./scripts/check-sbom-attribution.sh templates/cli templates/daemon
+            ./scripts/check-sbom.sh describes templates/cli templates/daemon
           '
 
   # Everything above leaves BUILD_SHARED_LIBS at its default, which is OFF.
@@ -391,7 +391,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD":/src:ro qt-toolchain:ci bash -euxo pipefail -c '
             cd /src
-            ./scripts/check-sbom-refusal.sh templates/qt
+            ./scripts/check-sbom.sh refuses templates/qt
           '
 
   static-analysis:

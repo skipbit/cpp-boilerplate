@@ -1,21 +1,31 @@
 #!/usr/bin/env bash
 #
-# A template install(SBOM) describes installs no document for a reason of its
-# own: the document reaches targets the project never installs, and gives each
-# one the project's homepage, the project's version and whatever license the
-# install rules passed. This adds install(SBOM) to a copy of the template,
-# installs it, and requires the document to say that - having checked that the
-# CMake version the comment names is the one running.
+# What install(SBOM) does to a template, asked of CMake rather than read out of
+# a comment. The application templates install no document, and not for the
+# same reason: CMake refuses the qt template outright, and describes the other
+# two while giving every package it describes this project's attribution. This
+# adds install(SBOM) to a copy of a template and requires the comment to be
+# right - having checked that the CMake version the comment names is the one
+# running.
 #
-#   ./scripts/check-sbom-attribution.sh templates/cli templates/daemon
+#   ./scripts/check-sbom.sh refuses templates/qt
+#   ./scripts/check-sbom.sh describes templates/cli templates/daemon
 #
-# Run it with the pinned CMake. This is a monorepo check: a published
-# repository has no templates to read. A template install(SBOM) refuses is
-# measured by check-sbom-refusal.sh.
+# Run it with the pinned CMake, and run the qt template where Qt is. This is a
+# monorepo check: a published repository has no templates to read.
 
 set -euo pipefail
 
-[ $# -ge 1 ] || { echo "usage: $0 <template-directory>..." >&2; exit 1; }
+mode=${1:-}
+case "$mode" in
+    refuses | describes) shift ;;
+    *)
+        echo "usage: $0 <refuses|describes> <template-directory>..." >&2
+        exit 2
+        ;;
+esac
+
+[ $# -ge 1 ] || { echo "usage: $0 ${mode} <template-directory>..." >&2; exit 2; }
 
 readonly marker="the rules this check adds were reached"
 
@@ -29,6 +39,10 @@ trap 'rm -rf "$root"' EXIT
 cmake_version=$(cmake --version | head -1 | grep -oP '[0-9]+\.[0-9]+\.[0-9]+' || true)
 [ -n "$cmake_version" ] || { echo "error: cmake --version names no version" >&2; exit 1; }
 
+# CMake wraps what it prints, and the comments quote its target names without
+# the quotes it puts around them.
+normalise() { tr -s '[:space:]' ' ' | tr -d '"' | sed 's/^ //; s/ $//'; }
+
 # The packages, read out of the identifier CMake gives each one. Not out of
 # every "name" in the document: the organization a package came from carries
 # one too, and it would read as a package nobody installs.
@@ -38,9 +52,11 @@ packages() { grep -oP '"spdxId"\s*:\s*"urn:\K[^"]+(?=#Package")' "$1" | sort -u;
 values() { grep -oP "\"$1\"\\s*:\\s*\"\\K[^\"]+" "$2" | sort -u; }
 occurrences() { grep -oF "\"$1\"" "$2" | wc -l || true; }
 
-check() {
-    local template=${1%/}
-    local lists="${template}/CMakeLists.txt"
+# What the rules below need out of the template, in lists, target, testing and
+# installing. A comment measured with another CMake says nothing about this
+# one, so the version is compared first.
+read_template() {
+    lists="${1}/CMakeLists.txt"
     [ -f "$lists" ] || { echo "error: no ${lists}" >&2; return 1; }
 
     local measured
@@ -53,17 +69,20 @@ check() {
         return 1
     fi
 
-    local target testing installing homepage
     target=$(grep -oP '^install\(TARGETS \K[A-Za-z0-9_]+' "$lists" | head -1 || true)
     [ -n "$target" ] || { echo "error: ${lists} installs no target to ask for an SBOM of" >&2; return 1; }
     testing=$(grep -oP '^option\(\K[A-Z0-9_]+_BUILD_TESTING' "$lists" | head -1 || true)
     [ -n "$testing" ] || { echo "error: ${lists} declares no *_BUILD_TESTING option" >&2; return 1; }
     installing=$(grep -oP '^option\(\K[A-Z0-9_]+_INSTALL' "$lists" | head -1 || true)
     [ -n "$installing" ] || { echo "error: ${lists} declares no *_INSTALL option" >&2; return 1; }
-    homepage=$(grep -oP '^\s+HOMEPAGE_URL "\K[^"]+' "$lists" | head -1 || true)
-    [ -n "$homepage" ] || { echo "error: ${lists} gives project() no HOMEPAGE_URL to attribute anything to" >&2; return 1; }
+}
 
-    local work="${root}/${template##*/}"
+# A copy of the template with install(SBOM) added, configured. Leaves the tree
+# in work, what CMake said in log, and configured at 1 where it accepted the
+# rules. Both questions are asked of this one answer.
+probe() {
+    local template=$1
+    work="${root}/${template##*/}"
     mkdir -p "$work/src"
 
     # Tracked files only, like this repository's other checks, and with the
@@ -83,23 +102,76 @@ install(TARGETS ${target} EXPORT ${target}-targets RUNTIME DESTINATION bin)
 install(SBOM ${target} EXPORTS ${target}-targets DEFAULT_LICENSE "${license}")
 RULES
 
-    local log="$work/configure.log" configured=0
+    log="$work/configure.log"
+    configured=0
+    # The build type reaches the document's file name, which carries -noconfig
+    # where there is none.
     cmake -S "$work/src" -B "$work/build" -G Ninja \
         "-DCMAKE_BUILD_TYPE=Release" \
         "-D${testing}=OFF" "-D${installing}=ON" \
         "-DFETCHCONTENT_BASE_DIR=${root}/fetched" > "$log" 2>&1 && configured=1
 
     # The template returns early when it installs nothing, which would skip the
-    # rules above and read as CMake writing nothing to look at.
+    # rules above and read as an answer from CMake.
     if ! grep -qF -- "$marker" "$log"; then
         echo "error: the install(SBOM) added to ${template} was never reached" >&2
         tail -20 "$log" >&2
         return 1
     fi
+}
+
+# The template quotes the message it is refused with. CMake has to refuse it,
+# in those words.
+refuses() {
+    local template=$1
+    read_template "$template" || return 1
+    probe "$template" || return 1
+
+    if [ "$configured" -eq 1 ]; then
+        echo "error: ${template} configures with install(SBOM) added; CMake accepts what the comment says it refuses" >&2
+        echo "Measure it again and rewrite the comment in ${lists}." >&2
+        return 1
+    fi
+
+    # The comment is compared against what CMake said rather than the other way
+    # round: the error names a file and a line that the comment has no business
+    # repeating, so the first error's body is read out of the log.
+    local said
+    said=$(awk '/^CMake Error/ { if (seen) exit; seen = 1; next }
+                seen && NF == 0 { exit }
+                seen' "$log" | normalise)
+    if [ -z "$said" ]; then
+        echo "error: ${template} fails to configure with no CMake Error to read" >&2
+        tail -20 "$log" >&2
+        return 1
+    fi
+
+    if ! sed -n 's/^#[[:space:]]\?//p' "$lists" | normalise | grep -qF -- "$said"; then
+        echo "error: ${template} refuses install(SBOM) in words ${lists} does not quote" >&2
+        echo "--- what CMake said ---" >&2
+        printf '%s\n' "$said" >&2
+        return 1
+    fi
+
+    printf '%s: install(SBOM) refuses %s in the words its comment quotes, measured with CMake %s.\n' \
+        "$template" "$target" "$cmake_version"
+}
+
+# The template says the document would reach targets it never installs and
+# attribute them to this project. The installed document has to say that.
+describes() {
+    local template=$1
+    read_template "$template" || return 1
+
+    local homepage
+    homepage=$(grep -oP '^\s+HOMEPAGE_URL "\K[^"]+' "$lists" | head -1 || true)
+    [ -n "$homepage" ] || { echo "error: ${lists} gives project() no HOMEPAGE_URL to attribute anything to" >&2; return 1; }
+
+    probe "$template" || return 1
 
     if [ "$configured" -eq 0 ]; then
         echo "error: ${template} refuses the install(SBOM) added to it; the comment in ${lists} says CMake describes it" >&2
-        echo "Measure it again, and check-sbom-refusal.sh is the check for a template that is refused." >&2
+        echo "Measure it again; refuses is the mode for a template CMake refuses." >&2
         grep -A8 'CMake Error' "$log" >&2 || true
         return 1
     fi
@@ -173,9 +245,13 @@ RULES
         "$template" "$total" "${foreign[*]}" "$described" "$homepage" "$cmake_version"
 }
 
-# Every template is looked at, so that one of them does not hide the next.
+# Every template is looked at, so that one of them does not hide the next. The
+# mode was read at the top, where anything but these two is a usage error.
 status=0
 for template in "$@"; do
-    check "$template" || status=1
+    case "$mode" in
+        refuses) refuses "${template%/}" || status=1 ;;
+        describes) describes "${template%/}" || status=1 ;;
+    esac
 done
 exit "$status"
