@@ -8,7 +8,7 @@
 # Not WILL_FAIL. That property inverts an exit status and reads nothing else, so
 # a configure that died because the generator was missing, or because a module
 # moved, would count as the refusal the case was waiting for - and three of the
-# five cases here are about a refusal saying something useful, which an exit
+# six cases here are about a refusal saying something useful, which an exit
 # status cannot do. Pairing it with PASS_REGULAR_EXPRESSION does not recover
 # that: with an expression set, "the process exit code is ignored", so the two
 # together check less than either alone.
@@ -49,17 +49,19 @@ function(run_gate slot macro minimum result_variable text_variable)
     file(REMOVE_RECURSE "${build}")
 
     # The compiler, the flags and the module manifest of the build that
-    # registered this test, and nothing else. -stdlib=libc++ lives in
-    # CMAKE_CXX_FLAGS, which is why it has to be carried over; sanitizer flags
-    # do not, because this project attaches them per target and there is no
-    # target here to attach them to. Adding them would mean linking the runtime
-    # into a probe that only asks the preprocessor a question.
+    # registered this test, whatever the case adds after them, and nothing else.
+    # -stdlib=libc++ lives in CMAKE_CXX_FLAGS, which is why it has to be carried
+    # over; sanitizer flags do not, because this project attaches them per
+    # target and there is no target here to attach them to. Adding them would
+    # mean linking the runtime into a probe that only asks the preprocessor a
+    # question.
     execute_process(
         COMMAND "${CMAKE_COMMAND}"
                 -S "${SOURCE_DIR}" -B "${build}" -G "${GENERATOR}"
                 "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
                 "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
                 ${manifest}
+                ${ARGN}
                 "-DGATE_EXPECTED_STANDARD_LIBRARY=${STANDARD_LIBRARY}"
                 "-DGATE_MACRO=${macro}"
                 "-DGATE_MINIMUM=${minimum}"
@@ -162,6 +164,26 @@ elseif(CASE STREQUAL "refuses-a-name-that-is-not-one")
     # been taken for a feature and looked up after all.
     require_never_mentions("${text}" "clang-libc++"
         "a preset is what the other refusal offers")
+
+elseif(CASE STREQUAL "answers-without-the-module-scanner")
+    # CMake scans C++20 and later for module imports, and on clang the scanner
+    # is a program of its own. Handed a path that holds nothing, a configure
+    # that scans these probes fails every one of them and reads the standard
+    # library as unrecognised - which run_gate catches above, because a nested
+    # configure that recognises nothing disagrees with the build that launched
+    # it. The checks import nothing and ask for no scan, so this case is the
+    # one that says so out loud.
+    #
+    # The variable is clang's. GCC scans with the compiler itself, so on the GCC
+    # rows this case asks for the answer they already give.
+    run_gate(no-scanner "__cpp_lib_optional" "" result text
+             "-DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=${WORK_DIR}/no-such-scanner")
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR
+            "${CASE}: this configure needs no module scanner, and it refused"
+            " __cpp_lib_optional when handed one that is not there.\n${text}")
+    endif()
+    require_mentions("${text}" "__cpp_lib_optional")
 
 elseif(CASE STREQUAL "tells-the-two-libraries-apart")
     # The case that names no environment and still runs everywhere. Each of the

@@ -201,3 +201,40 @@ preset with its own 4.2.3 and no flag at all; 4.5 is where it is read while the
 compiler is detected. So the module and the nested configures act from 4.5 and
 not before, and the failure arrives with a CMake installed on top of the
 distribution's - which is what `install(SBOM)` asks for anyway.
+
+## The checks need no module scanner
+
+CMake scans C++20 and later for module imports before compiling, and on clang
+the scanner is a program of its own: `clang-scan-deps`. Ubuntu 24.04 ships it in
+`clang-tools`, which `clang` does not bring with it, so a machine carrying
+`clang` and `libc++-dev` and nothing else has a compiler and no scanner. On
+26.04 the question does not arise; `clang` there brings it along.
+
+The two checks in `cmake/modules/StandardLibraryFeatures.cmake`, and the one
+`cppbp_require_std_feature` runs, compile four lines that import nothing - so
+they ask for no scan:
+
+```cmake
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+```
+
+Set inside the scope that runs them, so the targets this project builds are
+scanned as they were. Left on, the scan fails where the scanner is absent, the
+compile never runs, and a compile that does not run is how a check says no:
+
+```
+"CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND" -format=p1689 -- /usr/bin/clang++ ...
+-- Performing Test CPPBP_STANDARD_LIBRARY_IS_LIBCXX - Failed
+-- Standard library: unrecognised (Clang 18.1.3)
+```
+
+Which is the worst shape the failure can take: configuration succeeds, so
+nothing stops, and `cppbp_require_std_feature` then refuses features the
+toolchain has. Measured in `ubuntu:24.04` with `cmake ninja-build clang
+libc++-dev libc++abi-dev` out of the archive - the archive's CMake 3.28.3 and
+the 3.31.6 the CI runners carry both read `unrecognised`, and installing
+`clang-tools` makes both read `libc++`.
+
+One of the tests hands the checks a scanner that is not there and asks for the
+answer anyway, on every toolchain it runs on. A check that starts scanning again
+is then a red test rather than a wrong answer on somebody's machine.

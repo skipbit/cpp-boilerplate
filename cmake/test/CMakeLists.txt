@@ -8,7 +8,7 @@
 # stops naming the preset it offers, an argument check that stops rejecting
 # anything, all of them green.
 #
-# The five tests below cover the three ways it can refuse and the one way it can
+# The six tests below cover the three ways it can refuse and the one way it can
 # agree, and they name no compiler, no distribution and no standard library.
 # That is not tidiness. A test that named an environment would run in one row of
 # the matrix, would stop running the day that row was replaced, and would say
@@ -78,6 +78,10 @@ cppbp_add_std_feature_gate_test(stops-on-a-version-nobody-has)
 # The third, which happens before anything is compiled: the argument was not a
 # feature test macro at all.
 cppbp_add_std_feature_gate_test(refuses-a-name-that-is-not-one)
+
+# The agreement again, with the module scanner taken away: these checks import
+# nothing, and a scan they never needed is not allowed to decide the answer.
+cppbp_add_std_feature_gate_test(answers-without-the-module-scanner)
 
 # And the one that puts the repository's own claim about C++23 to a machine:
 # whichever standard library is here, it has exactly one of two features.

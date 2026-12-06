@@ -57,6 +57,14 @@ block(SCOPE_FOR VARIABLES)
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+    # C++20 and later are scanned for module imports by a program of their own,
+    # clang-scan-deps, which Ubuntu 24.04 keeps in clang-tools and clang does
+    # not bring with it. The four lines below import nothing, so they need no
+    # scan - and left on where the scanner is absent it fails them both, which
+    # reads as a standard library neither check recognises.
+    # docs/standard-library.md has the measurements.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
     check_cxx_source_compiles("
         #include <version>
         #ifndef __GLIBCXX__
@@ -120,6 +128,9 @@ function(cppbp_require_std_feature macro)
     # standard.
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+    # The probes below import nothing either; the block above has the reason.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
     string(MAKE_C_IDENTIFIER "CPPBP_HAVE_${macro}_${minimum}" cached)
     check_cxx_source_compiles("

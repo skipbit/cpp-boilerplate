@@ -43,7 +43,7 @@ if(NOT CPPBP_STANDARD_LIBRARY STREQUAL "${GATE_EXPECTED_STANDARD_LIBRARY}")
 endif()
 
 # Printed for the driver, which refuses to judge a case that did not get this
-# far. The check above can only speak by stopping, and three of the five cases
+# far. The check above can only speak by stopping, and three of the six cases
 # expect a stop - so silence is what a missing check and a working one have in
 # common, and this line is the difference.
 message(STATUS "feature-gate: standard library agrees (${CPPBP_STANDARD_LIBRARY})")
