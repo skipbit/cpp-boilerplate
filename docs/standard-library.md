@@ -208,11 +208,12 @@ CMake scans C++20 and later for module imports before compiling, and on clang
 the scanner is a program of its own: `clang-scan-deps`. Ubuntu 24.04 ships it in
 `clang-tools`, which `clang` does not bring with it, so a machine carrying
 `clang` and `libc++-dev` and nothing else has a compiler and no scanner. On
-26.04 the question does not arise; `clang` there brings it along.
+26.04 the question does not arise: `clang` owns `/usr/bin/clang-scan-deps`
+itself there, measured in `ubuntu:26.04` with clang 21.1.8.
 
-The two checks in `cmake/modules/StandardLibraryFeatures.cmake`, and the one
-`cppbp_require_std_feature` runs, compile four lines that import nothing - so
-they ask for no scan:
+The two checks in `cmake/modules/StandardLibraryFeatures.cmake`, and the two
+`cppbp_require_std_feature` runs to tell its two refusals apart, compile five
+lines that import nothing - so they ask for no scan:
 
 ```cmake
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
@@ -235,6 +236,12 @@ libc++-dev libc++abi-dev` out of the archive - the archive's CMake 3.28.3 and
 the 3.31.6 the CI runners carry both read `unrecognised`, and installing
 `clang-tools` makes both read `libc++`.
 
+A build directory configured before this keeps the old answer.
+`check_cxx_source_compiles` caches what it measured and the key says nothing
+about scanning, so the probes do not run again: measured in the same directory,
+the fix changes nothing until the directory is deleted.
+
 One of the tests hands the checks a scanner that is not there and asks for the
-answer anyway, on every toolchain it runs on. A check that starts scanning again
-is then a red test rather than a wrong answer on somebody's machine.
+answer anyway. The scanner is clang's, so it is the clang rows of a matrix that
+answer; a check that starts scanning again is then a red test rather than a
+wrong answer on somebody's machine.

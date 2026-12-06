@@ -57,12 +57,9 @@ block(SCOPE_FOR VARIABLES)
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-    # C++20 and later are scanned for module imports by a program of their own,
-    # clang-scan-deps, which Ubuntu 24.04 keeps in clang-tools and clang does
-    # not bring with it. The four lines below import nothing, so they need no
-    # scan - and left on where the scanner is absent it fails them both, which
-    # reads as a standard library neither check recognises.
-    # docs/standard-library.md has the measurements.
+    # The probes below import nothing, so they ask for no module scan. Where
+    # clang's scanner is absent a scan fails them instead, and the answer reads
+    # unrecognised; docs/standard-library.md measures it.
     set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
     check_cxx_source_compiles("
