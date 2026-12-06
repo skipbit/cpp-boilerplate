@@ -11,6 +11,12 @@
 # exists to catch, and a list written here is a second place to forget it. For
 # the same reason there is no exclusion list: nightly-sanitizer.yml builds asan
 # and tsan too, and building them twice costs less than a list that grows.
+#
+# Both supported releases, because a preset can break on one of them alone. The
+# runner images carry a CMake newer than either archive, and clang-libc++ is
+# where that shows: CMake 4.5 reads libc++'s module manifest, and the copy clang
+# reports names sources that resolve on 24.04 and not on 26.04.
+# docs/standard-library.md has the rest.
 name: preset check
 
 on:
@@ -31,8 +37,13 @@ defaults:
 
 jobs:
   presets:
-    name: every preset, end to end
-    runs-on: ubuntu-24.04
+    name: every preset, end to end · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-26.04 runners are in preview at the time of writing.
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
       - uses: actions/checkout@v7
 
