@@ -144,7 +144,9 @@ It is not what clang does by default here, deliberately:
   compiling. A template should not make it quietly on your behalf.
 
 So it is a named preset rather than a default: a thing to reach for once, on
-purpose, and not something you discover you have been using.
+purpose, and not something you discover you have been using. A template that
+ships a Qt interface declares no such preset, because the Qt a distribution
+builds cannot be linked into a libc++ build.
 
 ## The libc++ module manifest
 
@@ -184,14 +186,18 @@ cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ \
 Only a build on libc++ wants it. Named for a build on libstdc++, the manifest
 configures without complaint and then fails every compile the measurements
 above are made with: the standard library reads `unrecognised` and
-`cppbp_require_std_feature` refuses features that are there. So one preset
-reaches that module rather than every project including it, and the libc++ rows
-of the CI name the manifest where the other rows do not. The tests that
-configure a nested project hand the value on, because a nested configure left
-to itself reads the manifest its own compiler reports.
+`cppbp_require_std_feature` refuses features that are there. The module asks
+for both halves before it names anything - that the preset reached it, and that
+the flags carry `-stdlib=libc++` - because a preset inheriting from this one and
+replacing the flags would otherwise arrive there on libstdc++. The libc++ rows
+of the CI name the manifest where the other rows do not, and the tests that
+configure a nested project hand the value on, because a nested configure left to
+itself reads the manifest its own compiler reports.
 
-A CMake older than 4.5 reads none of this, and Ubuntu 26.04's own is 4.2.3: the
-failure arrives with a CMake installed on top of the distribution's, which is
-what `install(SBOM)` asks for anyway. Handed the variable on the command line,
-such a CMake ends the configure with a warning about a cache entry nobody used,
-so the places that hand it on do so only for a CMake that reads it.
+Which CMake matters. Older than 4.2 the variable is unknown, and a configure
+handed it ends with a warning about a cache entry nobody used; 4.2 to 4.4 know
+it and leave the manifest alone, which is why Ubuntu 26.04 configures this
+preset with its own 4.2.3 and no flag at all; 4.5 is where it is read while the
+compiler is detected. So the module and the nested configures act from 4.5 and
+not before, and the failure arrives with a CMake installed on top of the
+distribution's - which is what `install(SBOM)` asks for anyway.
