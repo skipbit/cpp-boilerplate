@@ -8,8 +8,10 @@
 # stops naming the preset it offers, an argument check that stops rejecting
 # anything, all of them green.
 #
-# The five tests below cover the three ways it can refuse and the one way it can
-# agree, and they name no compiler, no distribution and no standard library.
+# The six tests below cover the three ways it can refuse and three agreements:
+# the plain one, the one reached with the module scanner taken away, and the one
+# about which of two features this standard library has. They name no compiler,
+# no distribution and no standard library.
 # That is not tidiness. A test that named an environment would run in one row of
 # the matrix, would stop running the day that row was replaced, and would say
 # nothing at all when it did - which is the failure this file exists to end, one
@@ -78,6 +80,13 @@ cppbp_add_std_feature_gate_test(stops-on-a-version-nobody-has)
 # The third, which happens before anything is compiled: the argument was not a
 # feature test macro at all.
 cppbp_add_std_feature_gate_test(refuses-a-name-that-is-not-one)
+
+# The agreement again, with the module scanner taken away: these checks import
+# nothing, and a scan they never needed does not get to decide the answer. The
+# scanner is a program of its own on clang alone, so it is the clang rows that
+# answer this; on the others the case pays one configure, which is what a file
+# naming no toolchain costs here.
+cppbp_add_std_feature_gate_test(answers-without-the-module-scanner)
 
 # And the one that puts the repository's own claim about C++23 to a machine:
 # whichever standard library is here, it has exactly one of two features.

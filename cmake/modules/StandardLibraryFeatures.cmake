@@ -57,6 +57,11 @@ block(SCOPE_FOR VARIABLES)
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+    # The probes below import nothing, so they ask for no module scan. Where
+    # clang's scanner is absent a scan fails them instead, and the answer reads
+    # unrecognised; docs/standard-library.md measures it.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
     check_cxx_source_compiles("
         #include <version>
         #ifndef __GLIBCXX__
@@ -120,6 +125,9 @@ function(cppbp_require_std_feature macro)
     # standard.
     set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+    # The probes below import nothing either; the block above has the reason.
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
     string(MAKE_C_IDENTIFIER "CPPBP_HAVE_${macro}_${minimum}" cached)
     check_cxx_source_compiles("
