@@ -249,8 +249,8 @@ wrong answer on somebody's machine.
 ## The build needs no scanner either
 
 This project imports no modules either, so the targets it builds ask for no
-scan. The top of `CMakeLists.txt` says so, and an explicit
-`-DCMAKE_CXX_SCAN_FOR_MODULES=ON` still wins over it:
+scan. The file that declares the project says so, above its targets, and an
+explicit `-DCMAKE_CXX_SCAN_FOR_MODULES=ON` still wins over it:
 
 ```cmake
 if(NOT DEFINED CMAKE_CXX_SCAN_FOR_MODULES)

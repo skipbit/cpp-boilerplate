@@ -12,15 +12,19 @@
 # scanner is a program of its own, and a compiler CMake hands no such program
 # has nothing to take away.
 
+foreach(required IN ITEMS SOURCE_DIR WORK_DIR GENERATOR BUILD_TYPE
+                          CXX_COMPILER COMPILER_ID TARGET)
+    if(NOT DEFINED ${required})
+        message(FATAL_ERROR "${required} was not passed to this script")
+    endif()
+endforeach()
+
 set(scanner "${WORK_DIR}/no-such-scanner")
+
+# Wiped, so the configures below start from nothing: a build left from the run
+# before passes cmake --build without compiling, and measures nothing.
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}")
-
-if(EXISTS "${scanner}")
-    message(FATAL_ERROR
-        "${scanner} exists, so the configures below are handed a scanner and"
-        " this test asks nothing.")
-endif()
 
 # Handed on where this build has one, so the configures below read the manifest
 # this build resolved. run-feature-gate.cmake has why 4.5 guards it.
@@ -42,6 +46,11 @@ foreach(src IN LISTS fetched)
     list(APPEND sources "-DFETCHCONTENT_SOURCE_DIR_${name}=${src}")
 endforeach()
 
+set(make "")
+if(MAKE_PROGRAM)
+    set(make "-DCMAKE_MAKE_PROGRAM=${MAKE_PROGRAM}")
+endif()
+
 set(prefix "")
 if(PREFIX_PATH)
     # Escaped, because a list separator left as it is ends the argument and
@@ -57,11 +66,10 @@ function(attempt name result_var text_var)
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -S "${SOURCE_DIR}" -B "${build}" -G "${GENERATOR}"
                 "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
-                "-DCMAKE_C_COMPILER=${C_COMPILER}"
                 "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
                 "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
                 "-DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=${scanner}"
-                ${sources} ${prefix}
+                ${sources} ${make} ${prefix}
                 ${manifest} ${OPTIONS} ${ARGN}
         RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE err)
     set(text "--- configuring ---\n${out}${err}")

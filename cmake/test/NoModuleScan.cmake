@@ -10,6 +10,12 @@
 # link dependencies a second build would compile again. Arguments after it go
 # to the configure, which is where a template turns its own tests off.
 function(cppbp_add_no_module_scan_test target)
+    if(NOT TARGET ${target})
+        message(FATAL_ERROR
+            "${target} is not a target of this build, and the test below would"
+            " report that as a module scanner failure.")
+    endif()
+
     set(deps "${FETCHCONTENT_BASE_DIR}")
     if(NOT deps)
         set(deps "${CMAKE_BINARY_DIR}/_deps")
@@ -22,8 +28,10 @@ function(cppbp_add_no_module_scan_test target)
                 -D "WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/no-module-scan"
                 -D "GENERATOR=${CMAKE_GENERATOR}"
                 -D "BUILD_TYPE=$<CONFIG>"
-                -D "C_COMPILER=${CMAKE_C_COMPILER}"
                 -D "CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+                # The generator names the build tool, and finds it on PATH. A
+                # build whose tool sits elsewhere knows where, so it says.
+                -D "MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
                 -D "CXX_FLAGS=${CMAKE_CXX_FLAGS}"
                 -D "COMPILER_ID=${CMAKE_CXX_COMPILER_ID}"
                 -D "STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
