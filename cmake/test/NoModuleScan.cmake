@@ -1,0 +1,37 @@
+# Registers the test that builds a project with no module scanner, which is
+# what the templates say they do not need.
+#
+# Included by a template rather than registered beside the tests in this
+# directory: what it measures is a statement in a template's own
+# CMakeLists.txt, and the project it has to configure is that template.
+#
+# One target, named by the caller, and the small one: the setting under test is
+# project-wide, so any target answers for all of them, while the programs here
+# link dependencies a second build would compile again. Arguments after it go
+# to the configure, which is where a template turns its own tests off.
+function(cppbp_add_no_module_scan_test target)
+    set(deps "${FETCHCONTENT_BASE_DIR}")
+    if(NOT deps)
+        set(deps "${CMAKE_BINARY_DIR}/_deps")
+    endif()
+
+    add_test(
+        NAME ${PROJECT_NAME}.builds-without-a-module-scanner
+        COMMAND "${CMAKE_COMMAND}"
+                -D "SOURCE_DIR=${PROJECT_SOURCE_DIR}"
+                -D "WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/no-module-scan"
+                -D "GENERATOR=${CMAKE_GENERATOR}"
+                -D "BUILD_TYPE=$<CONFIG>"
+                -D "C_COMPILER=${CMAKE_C_COMPILER}"
+                -D "CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+                -D "CXX_FLAGS=${CMAKE_CXX_FLAGS}"
+                -D "COMPILER_ID=${CMAKE_CXX_COMPILER_ID}"
+                -D "STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
+                # Fetched already by the build this test runs in, so the
+                # configures below find the sources instead of downloading
+                # them again - and a machine that is offline keeps its ctest.
+                -D "DEPS_DIR=${deps}"
+                -D "TARGET=${target}"
+                -D "OPTIONS=${ARGN}"
+                -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/run-no-module-scan.cmake")
+endfunction()

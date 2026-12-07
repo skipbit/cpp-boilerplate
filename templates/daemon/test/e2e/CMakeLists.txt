@@ -16,3 +16,9 @@ set_tests_properties(mydaemon.answers-signals PROPERTIES TIMEOUT 120)
 # it; REQUIRED_FILES makes ctest say NOT RUN instead.
 set_tests_properties(mydaemon.answers-signals PROPERTIES
     REQUIRED_FILES "$<TARGET_FILE:mydaemon>")
+
+# The build asks for no module scan, which is what lets a clang preset work
+# where clang keeps its scanner in a package of its own.
+# cmake/test/NoModuleScan.cmake has the shape, docs/standard-library.md the why.
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/test/NoModuleScan.cmake")
+cppbp_add_no_module_scan_test(mydaemon_task -DMYDAEMON_BUILD_TESTING=OFF)
