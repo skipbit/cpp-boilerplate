@@ -27,6 +27,9 @@ function(cppbp_add_no_module_scan_test target)
                 -D "CXX_FLAGS=${CMAKE_CXX_FLAGS}"
                 -D "COMPILER_ID=${CMAKE_CXX_COMPILER_ID}"
                 -D "STDLIB_MODULES_JSON=${CMAKE_CXX_STDLIB_MODULES_JSON}"
+                # Where this build finds packages it did not fetch, which the
+                # qt template's find_package needs and a fresh configure lacks.
+                -D "PREFIX_PATH=${CMAKE_PREFIX_PATH}"
                 # Fetched already by the build this test runs in, so the
                 # configures below find the sources instead of downloading
                 # them again - and a machine that is offline keeps its ctest.

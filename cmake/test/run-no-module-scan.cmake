@@ -22,18 +22,36 @@ if(EXISTS "${scanner}")
         " this test asks nothing.")
 endif()
 
-# Handed on where this build has one and the cmake below reads it: the manifest
-# clang reports is not always the one whose module sources resolve, and a
-# configure that reads the wrong one fails for a reason this test is not about.
+# Handed on where this build has one, so the configures below read the manifest
+# this build resolved. run-feature-gate.cmake has why 4.5 guards it.
 set(manifest "")
 if(STDLIB_MODULES_JSON AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
     set(manifest "-DCMAKE_CXX_STDLIB_MODULES_JSON=${STDLIB_MODULES_JSON}")
 endif()
 
-# Configures and builds TARGET under its own name, and hands back what happened
-# with the output of both steps. A configure that fails ends the attempt: there
-# is nothing to build. Arguments after the three go to the configure, where the
-# last -D for an entry wins.
+# The sources this build fetched, handed on one at a time so the configures
+# below only read them. FETCHCONTENT_BASE_DIR would instead have each of them
+# run a dependency's subbuild and write into this build's _deps, which is where
+# two of these tests under ctest -j collided.
+set(sources "")
+file(GLOB fetched "${DEPS_DIR}/*-src")
+foreach(src IN LISTS fetched)
+    get_filename_component(name "${src}" NAME)
+    string(REGEX REPLACE "-src$" "" name "${name}")
+    string(TOUPPER "${name}" name)
+    list(APPEND sources "-DFETCHCONTENT_SOURCE_DIR_${name}=${src}")
+endforeach()
+
+set(prefix "")
+if(PREFIX_PATH)
+    # Escaped, because a list separator left as it is ends the argument and
+    # starts another.
+    string(REPLACE ";" "\\;" escaped "${PREFIX_PATH}")
+    set(prefix "-DCMAKE_PREFIX_PATH=${escaped}")
+endif()
+
+# Configures and builds TARGET on its own, and hands back the exit status with
+# the output of both steps. A failing configure ends the attempt.
 function(attempt name result_var text_var)
     set(build "${WORK_DIR}/${name}")
     execute_process(
@@ -43,7 +61,7 @@ function(attempt name result_var text_var)
                 "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
                 "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
                 "-DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=${scanner}"
-                "-DFETCHCONTENT_BASE_DIR=${DEPS_DIR}"
+                ${sources} ${prefix}
                 ${manifest} ${OPTIONS} ${ARGN}
         RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE err)
     set(text "--- configuring ---\n${out}${err}")
@@ -63,8 +81,8 @@ endfunction()
 attempt(as-it-stands result text)
 if(NOT result EQUAL 0)
     message(FATAL_ERROR
-        "this project imports no modules, and ${TARGET} did not build with the"
-        " module scanner taken away.\n${text}")
+        "this project imports no modules, and ${TARGET} did not configure and"
+        " build with the module scanner taken away.\n${text}")
 endif()
 
 if(COMPILER_ID MATCHES "Clang")

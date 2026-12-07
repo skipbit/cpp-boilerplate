@@ -18,6 +18,11 @@ add_subdirectory(unit)
 add_subdirectory(integration)
 add_subdirectory(e2e)
 
+# Proves the build needs no module scanner, which the project's CMakeLists.txt
+# asks for. cmake/test/NoModuleScan.cmake has the shape.
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/test/NoModuleScan.cmake")
+cppbp_add_no_module_scan_test(mydaemon_task -DMYDAEMON_BUILD_TESTING=OFF)
+
 # The shared check on cppbp_require_std_feature, which the CMake modules bring
 # with them. It is registered by whoever is the top of the build: in this
 # repository that is the file that adds every template, so this condition is

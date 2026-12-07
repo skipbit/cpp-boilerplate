@@ -15,9 +15,3 @@ add_test(NAME myapp.starts
 set_tests_properties(myapp.starts PROPERTIES
     TIMEOUT 120 ENVIRONMENT "${MYAPP_TEST_ENVIRONMENT}"
     REQUIRED_FILES "$<TARGET_FILE:myapp>")
-
-# The build asks for no module scan, which is what lets a clang preset work
-# where clang keeps its scanner in a package of its own.
-# cmake/test/NoModuleScan.cmake has the shape, docs/standard-library.md the why.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/test/NoModuleScan.cmake")
-cppbp_add_no_module_scan_test(myapp_catalogue -DMYAPP_BUILD_TESTING=OFF)
