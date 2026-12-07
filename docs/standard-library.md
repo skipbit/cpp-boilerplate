@@ -219,9 +219,9 @@ lines that import nothing - so they ask for no scan:
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 ```
 
-Set inside the scope that runs them, so the targets this project builds are
-scanned as they were. Left on, the scan fails where the scanner is absent, the
-compile never runs, and a compile that does not run is how a check says no:
+Set inside the scope that runs them, so what the project around them decides
+cannot reach the answer. Left on, the scan fails where the scanner is absent,
+the compile never runs, and a compile that does not run is how a check says no:
 
 ```
 "CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND" -format=p1689 -- /usr/bin/clang++ ...
@@ -245,3 +245,47 @@ One of the tests hands the checks a scanner that is not there and asks for the
 answer anyway. The scanner is clang's, so it is the clang rows of a matrix that
 answer; a check that starts scanning again is then a red test rather than a
 wrong answer on somebody's machine.
+
+## The build needs no scanner either
+
+This project imports no modules either, so the targets it builds ask for no
+scan. The file that declares the project says so, above its targets, and an
+explicit `-DCMAKE_CXX_SCAN_FOR_MODULES=ON` still wins over it:
+
+```cmake
+if(NOT DEFINED CMAKE_CXX_SCAN_FOR_MODULES)
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+endif()
+```
+
+Without it `cmake --preset clang-libc++` configures and then does not build,
+measured in `ubuntu:24.04` with `cmake ninja-build clang libc++-dev
+libc++abi-dev` out of the archive - clang 18.1.3, CMake 3.28.3, no scanner:
+
+```
+-- Standard library: libc++ (Clang 18.1.3)
+-- Configuring done
+
+FAILED: examples/CMakeFiles/basic.dir/basic.cpp.o.ddi
+"CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND" -format=p1689 -- /usr/bin/clang++ ...
+/bin/sh: 1: CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND: not found
+ninja: build stopped: subcommand failed.
+```
+
+That preset is the way out when the standard library is missing a feature, so
+it works with the two packages `README.md` names and asks for no third one.
+
+The statement reaches what this build builds, and a project that configures on
+its own decides for itself. `cxx_std_23` travels through the export, so
+anything linking an installed library from here compiles as C++23 as well: the
+consumer in the library template's `test/e2e/install-consume/` says the same
+thing in its own `CMakeLists.txt`, and a consumer outside this tree either says
+it or installs the scanner. Code that does import a module takes the setting
+back out and asks for `clang-tools` on 24.04, where `clang` leaves the scanner
+out of its own package.
+
+`<project>.builds-without-a-module-scanner` is the test. It builds one target
+with the scanner taken away, and then asks for the scan and requires the
+failure - which is what keeps the first build from passing because nothing
+scans any more. The scanner is clang's, so the clang rows of a matrix are the
+ones that answer.

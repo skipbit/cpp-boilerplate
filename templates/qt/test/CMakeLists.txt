@@ -25,6 +25,11 @@ add_subdirectory(unit)
 add_subdirectory(integration)
 add_subdirectory(e2e)
 
+# Proves the build needs no module scanner, which the project's CMakeLists.txt
+# asks for. cmake/test/NoModuleScan.cmake has the shape.
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/test/NoModuleScan.cmake")
+cppbp_add_no_module_scan_test(myapp_catalogue -DMYAPP_BUILD_TESTING=OFF)
+
 # qmllint is to QML what clang-tidy is to the C++, and nothing else here reads
 # the .qml files at all - to the compiler they are bytes in a resource. It is in
 # none of the three directories above because it is a lint rather than a level:

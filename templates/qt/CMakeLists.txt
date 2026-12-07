@@ -19,6 +19,13 @@ if(PROJECT_IS_TOP_LEVEL AND CMAKE_EXPORT_COMPILE_COMMANDS STREQUAL "")
     set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 endif()
 
+# This project imports no modules, and clang on Ubuntu 24.04 keeps its scanner
+# in a package of its own, where a scan nothing asked for fails the build. Code
+# that adds a module takes this back out. docs/standard-library.md has the rest.
+if(NOT DEFINED CMAKE_CXX_SCAN_FOR_MODULES)
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/modules")
 
 include(GNUInstallDirs)
