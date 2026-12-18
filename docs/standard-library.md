@@ -279,10 +279,11 @@ The statement reaches what this build builds, and a project that configures on
 its own decides for itself. `cxx_std_23` travels through the export, so
 anything linking an installed library from here compiles as C++23 as well: the
 consumer in the library template's `test/e2e/install-consume/` says the same
-thing in its own `CMakeLists.txt`, and a consumer outside this tree either says
-it or installs the scanner. Code that does import a module takes the setting
-back out and asks for `clang-tools` on 24.04, where `clang` leaves the scanner
-out of its own package.
+thing in its own `CMakeLists.txt`, and `mylib.install-consume` hands that
+configure a scanner that is not there to measure it. A consumer outside this
+tree either says it or installs the scanner. Code that does import a module
+takes the setting back out and asks for `clang-tools` on 24.04, where `clang`
+leaves the scanner out of its own package.
 
 `<project>.builds-without-a-module-scanner` is the test. It builds one target
 with the scanner taken away, and then asks for the scan and requires the
