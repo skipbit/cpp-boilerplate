@@ -35,7 +35,7 @@ ARG CLANG_VERSION=23
 ARG GCC_VERSION=14
 # No Debian package, so these are release binaries rather than apt pins.
 ARG ACTIONLINT_VERSION=1.7.12
-ARG HADOLINT_VERSION=2.15.1
+ARG HADOLINT_VERSION=2.16.1
 
 ENV DEBIAN_FRONTEND=noninteractive
 
