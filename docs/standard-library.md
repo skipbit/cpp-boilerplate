@@ -288,4 +288,4 @@ out of its own package.
 with the scanner taken away, and then asks for the scan and requires the
 failure - which is what keeps the first build from passing because nothing
 scans any more. The scanner is clang's, so the clang rows of a matrix are the
-ones that answer.
+ones that answer, and the rest read `Skipped`.

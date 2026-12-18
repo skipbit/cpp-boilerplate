@@ -10,7 +10,7 @@
 # that scanned nothing by default, or a generator that scanned nothing, would
 # leave the first green with nothing measured. Clang answers it alone: there the
 # scanner is a program of its own, and a compiler CMake hands no such program
-# has nothing to take away.
+# has nothing to take away, so those rows stop below and read Skipped.
 
 foreach(required IN ITEMS SOURCE_DIR WORK_DIR GENERATOR BUILD_TYPE
                           CXX_COMPILER COMPILER_ID TARGET)
@@ -18,6 +18,18 @@ foreach(required IN ITEMS SOURCE_DIR WORK_DIR GENERATOR BUILD_TYPE
         message(FATAL_ERROR "${required} was not passed to this script")
     endif()
 endforeach()
+
+# Clang is handed a scanner as a program of its own, which is the one the
+# configures below take away. Elsewhere the two behave the same with the
+# project's setting removed, so this row measures nothing and says so: ctest
+# reads the phrase and marks the test skipped, and NoModuleScan.cmake carries
+# the property that reads it.
+if(NOT COMPILER_ID MATCHES "Clang")
+    message(STATUS
+        "${COMPILER_ID} is handed no scanner of its own, so there is nothing"
+        " here to take away.")
+    return()
+endif()
 
 set(scanner "${WORK_DIR}/no-such-scanner")
 
@@ -93,20 +105,14 @@ if(NOT result EQUAL 0)
         " build with the module scanner taken away.\n${text}")
 endif()
 
-if(COMPILER_ID MATCHES "Clang")
-    attempt(scanning result text "-DCMAKE_CXX_SCAN_FOR_MODULES=ON")
-    if(result EQUAL 0)
-        message(FATAL_ERROR
-            "asked for a module scan with no scanner to run, ${TARGET} built"
-            " anyway, so the build above measured nothing.\n${text}")
-    endif()
-    if(NOT text MATCHES "no-such-scanner")
-        message(FATAL_ERROR
-            "the scanning build failed without naming the scanner it was handed,"
-            " so it failed for another reason.\n${text}")
-    endif()
-else()
-    message(STATUS
-        "${COMPILER_ID} is handed no scanner of its own, so there is nothing to"
-        " take away and the second configure is left to the clang rows.")
+attempt(scanning result text "-DCMAKE_CXX_SCAN_FOR_MODULES=ON")
+if(result EQUAL 0)
+    message(FATAL_ERROR
+        "asked for a module scan with no scanner to run, ${TARGET} built"
+        " anyway, so the build above measured nothing.\n${text}")
+endif()
+if(NOT text MATCHES "no-such-scanner")
+    message(FATAL_ERROR
+        "the scanning build failed without naming the scanner it was handed,"
+        " so it failed for another reason.\n${text}")
 endif()

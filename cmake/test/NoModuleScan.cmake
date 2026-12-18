@@ -21,8 +21,10 @@ function(cppbp_add_no_module_scan_test target)
         set(deps "${CMAKE_BINARY_DIR}/_deps")
     endif()
 
+    set(test ${PROJECT_NAME}.builds-without-a-module-scanner)
+
     add_test(
-        NAME ${PROJECT_NAME}.builds-without-a-module-scanner
+        NAME ${test}
         COMMAND "${CMAKE_COMMAND}"
                 -D "SOURCE_DIR=${PROJECT_SOURCE_DIR}"
                 -D "WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/no-module-scan"
@@ -45,4 +47,11 @@ function(cppbp_add_no_module_scan_test target)
                 -D "TARGET=${target}"
                 -D "OPTIONS=${ARGN}"
                 -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/run-no-module-scan.cmake")
+
+    # The driver prints this where the compiler is handed no scanner of its own,
+    # having measured nothing, and the row then reads Skipped rather than
+    # Passed. SKIP_RETURN_CODE would say it directly, and a script sets its exit
+    # code from CMake 3.29, one release above this project's floor.
+    set_tests_properties(${test} PROPERTIES
+        SKIP_REGULAR_EXPRESSION "no scanner of its own")
 endfunction()
