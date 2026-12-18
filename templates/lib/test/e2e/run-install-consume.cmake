@@ -41,6 +41,12 @@ run_step("configuring the consumer"
     "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
     "-DCMAKE_CXX_FLAGS=${CXX_FLAGS}"
     ${manifest}
+    # The consumer's own CMakeLists.txt says it imports no modules, and this is
+    # what measures it: cxx_std_23 reaches it through the export, so a scan it
+    # never asked for would stop the build wherever clang keeps its scanner in a
+    # package of its own. Nothing sits at this path, and the build below
+    # succeeds, which is the whole statement.
+    "-DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=${WORK_DIR}/no-such-scanner"
     "-DCMAKE_EXE_LINKER_FLAGS=${LINKER_FLAGS}")
 
 run_step("building the consumer"
