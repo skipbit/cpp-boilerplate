@@ -84,7 +84,7 @@ endif()
 # rules pass rather than its own, and only the license can be said per target;
 # Threads, which find_package provides, keeps where it came from instead.
 # Attributing CLI11 to this project is worse than installing no document.
-# Measured with CMake 4.5.1.
+# Measured with CMake 4.5.2.
 install(TARGETS mydaemon
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT mydaemon_runtime)
 

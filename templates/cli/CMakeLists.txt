@@ -68,6 +68,6 @@ endif()
 # package in the document carries a homepage, a version or a license of its own:
 # each is given this project's, and only the license can be said per target.
 # Attributing CLI11 to this project is worse than installing no document.
-# Measured with CMake 4.5.1.
+# Measured with CMake 4.5.2.
 install(TARGETS mycli
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT mycli_runtime)
