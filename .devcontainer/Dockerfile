@@ -35,7 +35,9 @@ ARG CLANG_VERSION=23
 ARG GCC_VERSION=14
 # No Debian package, so these are release binaries rather than apt pins.
 ARG ACTIONLINT_VERSION=1.7.12
+ARG ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 ARG HADOLINT_VERSION=2.18.0
+ARG HADOLINT_SHA256=5b4c1223c8490760ac79cc6993233a265c6f939ebd76c6abe86b4780b4753c68
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -75,11 +77,15 @@ RUN apt-get update \
 # own releases. Here rather than installed by the jobs that run them, for the
 # reason clang-tidy is here: a linter that changes version between one machine
 # and the next turns a review into an argument about whose copy is right.
-RUN wget -qO- "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
-      | tar -xz -C /usr/local/bin actionlint \
+RUN wget -qO /tmp/actionlint.tar.gz \
+      "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+ && echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint \
+ && rm /tmp/actionlint.tar.gz \
  && actionlint --version \
  && wget -qO /usr/local/bin/hadolint \
       "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64" \
+ && echo "${HADOLINT_SHA256}  /usr/local/bin/hadolint" | sha256sum -c - \
  && chmod +x /usr/local/bin/hadolint \
  && hadolint --version
 

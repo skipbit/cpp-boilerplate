@@ -27,7 +27,7 @@ readonly shared=.devcontainer/Dockerfile
 readonly shared_dir="${shared%/*}"
 [ -f "$shared" ] || { echo "error: no $shared" >&2; exit 1; }
 
-pins() { grep -E '^ARG [A-Z_]+=' "$1" | sort; }
+pins() { grep -E '^ARG [A-Z0-9_]+=' "$1" | sort; }
 
 # The names are whatever sits beside the shared Dockerfile. Adding a key means
 # naming it in each COPY as well; this says only that the copies agree.
