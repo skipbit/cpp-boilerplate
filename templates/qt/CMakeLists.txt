@@ -166,7 +166,7 @@ endif()
 # No SBOM either. install(SBOM) refuses a target whose link libraries or link
 # interface carry a generator expression that LINK_ONLY does not guard, and
 # qt_add_qml_module puts them there: the modules above link their generated
-# resource and qmlcache object libraries that way. Measured with CMake 4.5.1:
+# resource and qmlcache object libraries that way. Measured with CMake 4.5.2:
 # "Property "INTERFACE_LINK_LIBRARIES" of target "myapp_ui" contains a
 # generator expression that is not allowed for SBOM generation". The other
 # application templates install none either, for a different reason.
