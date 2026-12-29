@@ -15,7 +15,7 @@ Four different kinds of pin, because the things being pinned are not alike.
 | --- | --- | --- |
 | CMake | an exact version, down to the packaging suffix | `ARG CMAKE_VERSION` |
 | Clang, GCC | the major version, which the package name carries | `ARG CLANG_VERSION`, `ARG GCC_VERSION` |
-| actionlint, hadolint | an exact release, downloaded as a binary | `ARG ACTIONLINT_VERSION`, `ARG HADOLINT_VERSION` |
+| actionlint, hadolint | an exact release, and the SHA-256 of the file it downloads | `ARG ACTIONLINT_VERSION`, `ARG ACTIONLINT_SHA256`, `ARG HADOLINT_VERSION`, `ARG HADOLINT_SHA256` |
 | the two archives' signing keys | the key itself, beside the Dockerfile | `.devcontainer/*-keyring.asc` |
 | everything else from apt | not pinned | - |
 
@@ -146,6 +146,10 @@ underneath an unrelated build, and run the checks the same way CI does:
 ```sh
 hadolint .devcontainer/Dockerfile
 ```
+
+actionlint and hadolint each move with their SHA-256, which both projects publish
+in a checksums file beside the release. A version bumped without it stops the
+build at `sha256sum`, before the download is run.
 
 `./scripts/install-hooks.sh` runs the same check on a Dockerfile you are about
 to commit. `dependency-freshness.yml` watches the pinned versions and the two
